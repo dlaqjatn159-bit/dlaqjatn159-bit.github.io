@@ -25,21 +25,30 @@
 {"@context":"https://schema.org","@type":"LocalBusiness","@id":"https://redam.kr/#redam","name":"리담 Re.dam","description":"직접 찾아가 공간의 색과 빛을 측정하고, 어울리는 커튼·블라인드를 이유와 함께 추천해 드립니다.","url":"https://redam.kr/","image":"https://redam.kr/assets/og-home.jpg","telephone":"+82-10-7523-1952","areaServed":["서울특별시","하남시","구리시","남양주시","성남시","광주시"],"openingHours":"Mo-Su 09:00-21:00","sameAs":["https://blog.naver.com/redamcurtain","https://www.instagram.com/redamcurtain"]}
 </script>
 <style>
-/* ── 히어로 → 중앙에서 커튼처럼 열리는 풀화면 '하루의 시작과 끝' 시안 ── */
+/* ── 히어로 → 중앙에서 커튼처럼 열리는 '원본 비율 100%' 하루 영화 ── */
 .day-cinema-sec {
   position: relative;
   inline-size: 100%;
   min-block-size: calc(100dvh - 72px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   background: var(--rd-site-color-bg);
+  transition: background-color 1.4s cubic-bezier(0.22, 0.61, 0.36, 1);
   overflow: hidden;
   padding: 0;
   scroll-margin-top: 72px;
 }
+.day-cinema-sec[data-tone="evening"] { background: #2D2A26; }
+.day-cinema-sec[data-tone="night"] { background: #191715; }
+
+/* PC: 원본 16:10 비율 100% 보존(천장~바닥 무잘림), 세로 높이에 맞춰 최대로 시원하게 */
 .day-cinema-stage {
   position: relative;
-  inline-size: 100%;
-  block-size: calc(100dvh - 72px);
-  min-block-size: 540px;
+  inline-size: min(100%, calc((100dvh - 72px) * 1.6));
+  aspect-ratio: 16 / 10;
+  max-block-size: calc(100dvh - 72px);
   background: var(--rd-site-color-bg);
   overflow: hidden;
 }
@@ -52,7 +61,7 @@
   cursor: pointer;
 }
 
-/* 중앙에서 양옆으로 부드럽게 열리는 두 장의 미색 막 (커튼 열림 은유) */
+/* 중앙에서 양옆으로 부드럽게 열리는 두 장의 미색 막 */
 .day-curtain-layer {
   position: absolute;
   inset: 0;
@@ -60,9 +69,7 @@
   pointer-events: auto;
   overflow: hidden;
 }
-.day-cinema-stage.is-opened .day-curtain-layer {
-  pointer-events: none;
-}
+.day-cinema-stage.is-opened .day-curtain-layer { pointer-events: none; }
 .day-wing {
   position: absolute;
   inset-block: 0;
@@ -71,15 +78,8 @@
   will-change: transform;
   transition: transform 1.85s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.day-wing--left {
-  inset-inline-start: 0;
-  transform: translateX(0);
-}
-.day-wing--right {
-  inset-inline-end: 0;
-  transform: translateX(0);
-}
-/* 안쪽 가장자리 아주 은은한 부드러운 그림자(종이·천 결 느낌) */
+.day-wing--left { inset-inline-start: 0; transform: translateX(0); }
+.day-wing--right { inset-inline-end: 0; transform: translateX(0); }
 .day-wing--left::after,
 .day-wing--right::after {
   content: "";
@@ -99,19 +99,12 @@
   background: linear-gradient(to left, rgba(247, 245, 241, 0.72), rgba(247, 245, 241, 0));
 }
 .day-cinema-stage.is-opening .day-wing--left::after,
-.day-cinema-stage.is-opening .day-wing--right::after {
-  opacity: 1;
-}
+.day-cinema-stage.is-opening .day-wing--right::after { opacity: 1; }
 .day-cinema-stage.is-opening .day-wing--left,
-.day-cinema-stage.is-opened .day-wing--left {
-  transform: translateX(-104%);
-}
+.day-cinema-stage.is-opened .day-wing--left { transform: translateX(-104%); }
 .day-cinema-stage.is-opening .day-wing--right,
-.day-cinema-stage.is-opened .day-wing--right {
-  transform: translateX(104%);
-}
+.day-cinema-stage.is-opened .day-wing--right { transform: translateX(104%); }
 
-/* 중앙 빛의 틈선: 열리기 직전 중앙에 고요히 빛이 맺힘 */
 .day-seam {
   position: absolute;
   inset-block: 14%;
@@ -124,14 +117,9 @@
   transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
   pointer-events: none;
 }
-.day-cinema-stage.is-seam .day-seam {
-  transform: translateX(-50%) scaleY(1);
-  opacity: 1;
-}
+.day-cinema-stage.is-seam .day-seam { transform: translateX(-50%) scaleY(1); opacity: 1; }
 .day-cinema-stage.is-opening .day-seam,
-.day-cinema-stage.is-opened .day-seam {
-  opacity: 0;
-}
+.day-cinema-stage.is-opened .day-seam { opacity: 0; }
 
 /* 미색 바탕 위 정중한 검은 명조 시작 글 */
 .day-intro-copy {
@@ -160,7 +148,7 @@
   margin: 0;
   font-family: var(--rd-site-font-serif);
   font-weight: 400;
-  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 3.25rem);
+  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 3rem);
   letter-spacing: 0.04em;
   line-height: 1.38;
   opacity: 0;
@@ -171,7 +159,7 @@
   margin: 18px 0 0;
   max-inline-size: 480px;
   font-family: var(--rd-site-font-serif);
-  font-size: clamp(0.9375rem, 0.85rem + 0.35vw, 1.125rem);
+  font-size: clamp(0.9375rem, 0.85rem + 0.32vw, 1.1rem);
   color: var(--rd-site-color-text-body);
   line-height: 1.7;
   word-break: keep-all;
@@ -181,10 +169,7 @@
 }
 .day-cinema-stage.is-titled .day-intro-eyebrow,
 .day-cinema-stage.is-titled .day-intro-title,
-.day-cinema-stage.is-titled .day-intro-sub {
-  opacity: 1;
-  transform: none;
-}
+.day-cinema-stage.is-titled .day-intro-sub { opacity: 1; transform: none; }
 .day-cinema-stage.is-text-gone .day-intro-eyebrow,
 .day-cinema-stage.is-text-gone .day-intro-title,
 .day-cinema-stage.is-text-gone .day-intro-sub,
@@ -201,7 +186,7 @@
 
 .day-load-line {
   position: absolute;
-  inset-block-end: 42px;
+  inset-block-end: 36px;
   inset-inline-start: 50%;
   transform: translateX(-50%);
   inline-size: 112px;
@@ -211,44 +196,33 @@
   z-index: 7;
   transition: opacity 0.5s ease;
 }
-.day-load-line i {
-  display: block;
-  block-size: 100%;
-  inline-size: 0%;
-  background: var(--rd-site-color-text-muted);
-  transition: inline-size 0.25s ease;
-}
+.day-load-line i { display: block; block-size: 100%; inline-size: 0%; background: var(--rd-site-color-text-muted); transition: inline-size 0.25s ease; }
 .day-cinema-stage.is-opening .day-load-line,
-.day-cinema-stage.is-opened .day-load-line {
-  opacity: 0;
-}
+.day-cinema-stage.is-opened .day-load-line { opacity: 0; }
 
 /* 왼쪽 위 고요한 상담 안내 문구 (알약 없이 순수 글자 · 조작판 열리면 사라짐) */
 .day-purpose-badge {
   position: absolute;
-  inset-block-start: clamp(20px, 2.6vw, 30px);
-  inset-inline-start: clamp(20px, 3.6vw, 48px);
+  inset-block-start: clamp(18px, 2.4vw, 28px);
+  inset-inline-start: clamp(18px, 2.8vw, 36px);
   z-index: 4;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  max-inline-size: calc(100% - 40px);
+  max-inline-size: calc(100% - 36px);
   padding: 0;
   color: rgba(247, 245, 241, 0.94);
   font-size: 0.875rem;
   line-height: 1.5;
   letter-spacing: -0.01em;
   word-break: keep-all;
-  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.48), 0 0 2px rgba(0, 0, 0, 0.25);
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.5), 0 0 2px rgba(0, 0, 0, 0.28);
   opacity: 0;
   transform: translateY(-4px);
   pointer-events: none;
   transition: opacity 0.65s ease, transform 0.65s ease;
 }
-.day-cinema-stage.is-opened:not(.is-hand) .day-purpose-badge {
-  opacity: 1;
-  transform: none;
-}
+.day-cinema-stage.is-opened:not(.is-hand) .day-purpose-badge { opacity: 1; transform: none; }
 .day-purpose-dot {
   inline-size: 5px;
   block-size: 5px;
@@ -257,34 +231,31 @@
   box-shadow: 0 0 8px rgba(0, 0, 0, 0.35);
   flex: none;
 }
-.day-purpose-badge strong {
-  font-weight: 500;
-  color: #FFFFFF;
-}
+.day-purpose-badge strong { font-weight: 500; color: #FFFFFF; }
 
-/* 왼쪽 아래 고요한 시각 · 장면 이름 (PC에서는 조작판이 나와도 제자리 유지) */
+/* 왼쪽 아래 고요한 시각 · 장면 이름 (PC에서는 조작판 나와도 제자리 유지) */
 .day-cap {
   position: absolute;
-  inset-inline-start: clamp(20px, 3.6vw, 48px);
-  inset-block-end: 34px;
+  inset-inline-start: clamp(18px, 2.8vw, 36px);
+  inset-block-end: 28px;
   z-index: 3;
   color: #F7F5F1;
   pointer-events: none;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.42);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.44);
   opacity: 0;
   transition: opacity 0.8s ease, inset-block-end 0.55s ease;
 }
 .day-cinema-stage.is-opened .day-cap { opacity: 1; }
 .day-cap-time {
   font-family: var(--rd-site-font-serif);
-  font-size: clamp(0.8125rem, 0.78rem + 0.2vw, 0.9375rem);
+  font-size: clamp(0.8125rem, 0.78rem + 0.18vw, 0.9375rem);
   letter-spacing: 0.1em;
   opacity: 0.88;
 }
 .day-cap-name {
-  margin-block-start: 6px;
+  margin-block-start: 4px;
   font-family: var(--rd-site-font-serif);
-  font-size: clamp(1.375rem, 1.1rem + 1.1vw, 2rem);
+  font-size: clamp(1.3rem, 1rem + 1vw, 1.85rem);
   letter-spacing: 0.04em;
   transition: opacity 0.4s ease;
 }
@@ -302,21 +273,16 @@
   transition: opacity 0.6s ease;
 }
 .day-cinema-stage.is-opened:not(.is-hand) .day-prog { opacity: 1; }
-.day-prog i {
-  display: block;
-  block-size: 100%;
-  inline-size: 0%;
-  background: #D6A466;
-}
+.day-prog i { display: block; block-size: 100%; inline-size: 0%; background: #D6A466; }
 
 /* 오른쪽 아래 '직접 바꿔 보기' 조용한 버튼 */
 .day-hint {
   position: absolute;
-  inset-inline-end: clamp(20px, 3.6vw, 48px);
-  inset-block-end: 30px;
+  inset-inline-end: clamp(18px, 2.8vw, 36px);
+  inset-block-end: 26px;
   z-index: 4;
   min-inline-size: 48px;
-  min-block-size: 48px;
+  min-block-size: 44px;
   padding: 0 18px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.28);
@@ -324,26 +290,23 @@
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   color: #F7F5F1;
-  font-size: 0.875rem;
+  font-size: 0.84rem;
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.6s ease, background-color 0.25s ease;
 }
-.day-cinema-stage.is-opened:not(.is-hand) .day-hint {
-  opacity: 1;
-  pointer-events: auto;
-}
+.day-cinema-stage.is-opened:not(.is-hand) .day-hint { opacity: 1; pointer-events: auto; }
 .day-hint:hover { background: rgba(24, 21, 18, 0.56); }
 
-/* 직접 조절 패널 (작고 가벼운 반투명 유리 · 1바퀴 끝나거나 누르면 올라옴) */
+/* 직접 조절 패널 (작고 가벼운 반투명 유리) */
 .day-panel {
   position: absolute;
   inset-inline-start: 50%;
-  inset-block-end: 24px;
+  inset-block-end: 20px;
   transform: translate(-50%, 16px);
   z-index: 4;
-  inline-size: min(660px, calc(100% - 32px));
+  inline-size: min(640px, calc(100% - 32px));
   padding: 12px 18px 10px;
   border-radius: 14px;
   background: rgba(247, 245, 241, 0.72);
@@ -356,11 +319,7 @@
   pointer-events: none;
   transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.day-cinema-stage.is-hand .day-panel {
-  opacity: 1;
-  transform: translate(-50%, 0);
-  pointer-events: auto;
-}
+.day-cinema-stage.is-hand .day-panel { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 .day-row { display: flex; align-items: center; gap: 12px; }
 .day-row + .day-row { margin-block-start: 9px; }
 .day-lab { font-size: 0.78rem; color: var(--rd-site-color-text-body); inline-size: 30px; flex: none; }
@@ -412,31 +371,46 @@
 }
 
 @media (max-width: 1120px) {
-  .day-cinema-stage.is-hand .day-cap { inset-block-end: 172px; }
+  .day-cinema-stage.is-hand .day-cap { inset-block-end: 168px; }
 }
+
+/* 모바일 세로 화면: 전용 3:4 세로 89장을 100% 원본 비율로(검은 띠·위아래 잘림 0) */
 @media (max-width: 767px) {
-  .day-cinema-sec { min-block-size: calc(100dvh - 64px); scroll-margin-top: 64px; }
-  .day-cinema-stage { block-size: calc(100dvh - 64px); min-block-size: 520px; }
-  .day-purpose-badge {
-    inset-block-start: 16px;
-    inset-inline-start: 18px;
-    max-inline-size: calc(100% - 36px);
-    font-size: 0.78rem;
+  .day-cinema-sec {
+    min-block-size: calc(100dvh - 64px);
+    padding-block: 0 88px;
+    justify-content: center;
+    scroll-margin-top: 64px;
   }
-  .day-panel { padding: 11px 13px 9px; inset-block-end: 80px; inline-size: calc(100% - 24px); }
-  .day-cinema-stage.is-hand .day-cap { inset-block-end: 232px; }
-  .day-cap { inset-block-end: 94px; inset-inline-start: 18px; }
-  .day-hint { inset-block-end: 90px; inset-inline-end: 16px; }
+  .day-cinema-stage {
+    inline-size: min(100%, calc((100dvh - 160px) * 0.75));
+    aspect-ratio: 3 / 4;
+    max-block-size: calc(100dvh - 160px);
+  }
+  .day-purpose-badge {
+    inset-block-start: 14px;
+    inset-inline-start: 16px;
+    max-inline-size: calc(100% - 32px);
+    font-size: 0.76rem;
+  }
+  .day-cap { inset-block-end: 20px; inset-inline-start: 16px; }
+  .day-hint { inset-block-end: 18px; inset-inline-end: 14px; min-block-size: 40px; padding: 0 14px; font-size: 0.78rem; }
+  .day-panel {
+    inset-block-end: 12px;
+    padding: 11px 12px 9px;
+    inline-size: calc(100% - 20px);
+  }
+  .day-cinema-stage.is-hand .day-cap { inset-block-end: 166px; }
   .day-now { display: none; }
-  .day-lab { inline-size: 26px; font-size: 0.75rem; }
+  .day-lab { inline-size: 26px; font-size: 0.74rem; }
   .day-row { gap: 8px; }
-  .day-btns { flex-wrap: nowrap; gap: 6px; }
-  .day-btn { min-inline-size: 40px; min-block-size: 36px; padding: 0 10px; font-size: 0.76rem; }
-  .day-panel-note { margin-block-start: 8px; padding-block-start: 7px; font-size: 0.73rem; }
+  .day-btns { flex-wrap: nowrap; gap: 5px; }
+  .day-btn { min-inline-size: 38px; min-block-size: 36px; padding: 0 10px; font-size: 0.75rem; }
+  .day-panel-note { margin-block-start: 7px; padding-block-start: 7px; font-size: 0.72rem; }
   .day-panel-cta { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .day-wing, .day-seam, .day-intro-eyebrow, .day-intro-title, .day-intro-sub { transition-duration: 0.01s !important; }
+  .day-wing, .day-seam, .day-intro-eyebrow, .day-intro-title, .day-intro-sub, .day-cinema-sec { transition-duration: 0.01s !important; }
 }
 </style>
 
@@ -492,7 +466,7 @@
 </section>
 
 <!-- 2. 메인 무대 · 새 3000px 입체 방 7종 풀폭 화보 쇼케이스 -->
-<section class="day-cinema-sec" id="stage" aria-label="하루의 시작과 끝">
+<section class="day-cinema-sec" id="stage" data-tone="day" aria-label="하루의 시작과 끝">
     <div class="day-cinema-stage" id="dayStage">
       <canvas id="dayFilm" aria-label="같은 거실의 아침부터 불을 끄는 밤까지를 보여 주는 화면"></canvas>
 
@@ -839,11 +813,12 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
+  const sec = $('stage');
   const stage = $('dayStage');
   const cv = $('dayFilm');
-  if (!stage || !cv) return;
+  if (!sec || !stage || !cv) return;
   const cx = cv.getContext('2d');
-  const isTall = () => stage.clientWidth / Math.max(1, stage.clientHeight) < 0.95;
+  const isTall = () => window.innerWidth <= 767;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let ASP = isTall() ? 'tall' : 'wide';
@@ -852,7 +827,7 @@
   let auto = false, t0 = 0, raf = 0, timers = [];
   let lastName = '', nightMode = false, dayPos = 0;
   let lights = { ceil: false, cove: false };
-  const S = { a: 0, b: 0, f: 0, zoom: 1 };
+  const S = { a: 0, b: 0, f: 0 };
 
   function chapter(fr) {
     if (!fr) return '';
@@ -872,11 +847,17 @@
     const ap = hh < 12 ? '오전' : '오후', h12 = hh % 12 === 0 ? 12 : hh % 12;
     return `${ap} ${h12}:${String(mm).padStart(2, '0')}`;
   }
+  function syncSectionTone(fr) {
+    if (!fr) return;
+    const tone = (fr.kind === 'off' || fr.kind === 'cove') ? 'night'
+      : (fr.kind !== 'day' || fr.hr >= 19.2) ? 'evening' : 'day';
+    if (sec.getAttribute('data-tone') !== tone) sec.setAttribute('data-tone', tone);
+  }
 
   function fit() {
     const d = Math.min(window.devicePixelRatio || 1, 2);
-    cv.width = Math.round(stage.clientWidth * d);
-    cv.height = Math.round(stage.clientHeight * d);
+    cv.width = Math.max(1, Math.round(stage.clientWidth * d));
+    cv.height = Math.max(1, Math.round(stage.clientHeight * d));
     draw();
   }
   const ok = (im) => im && im.complete && im.naturalWidth > 0;
@@ -891,19 +872,16 @@
     }
     return null;
   }
+  // 원본 비율(PC 16:10 · 폰 3:4) 100% 그대로 — 천장·바닥 잘림 0, 확대 왜곡 0
   function blit(im, alpha) {
     if (!ok(im)) return false;
-    const W = cv.width, H = cv.height;
-    const sw = W / im.naturalWidth, sh = H / im.naturalHeight;
-    const s = Math.max(sw, Math.min(sh, sw * 1.24)) * S.zoom;
-    const w = im.naturalWidth * s, h = im.naturalHeight * s;
     cx.globalAlpha = alpha;
-    cx.drawImage(im, (W - w) / 2, (H - h) * (h < H ? 0.36 : 0.56), w, h);
+    cx.drawImage(im, 0, 0, cv.width, cv.height);
     return true;
   }
   function draw() {
     cx.globalAlpha = 1;
-    cx.fillStyle = '#0f0e0d';
+    cx.fillStyle = '#191715';
     cx.fillRect(0, 0, cv.width, cv.height);
     const A = pick(S.a), B = pick(S.b);
     if (!blit(A, 1)) blit(B, 1);
@@ -913,6 +891,7 @@
 
   function caption(fr) {
     if (!fr) return;
+    syncSectionTone(fr);
     $('dayCapTime').textContent = fr.kind === 'day' ? clock(fr.hr) : (fr.kind === 'off' ? '잠들기 전' : '밤');
     const n = chapter(fr);
     if (n !== lastName) {
@@ -928,7 +907,6 @@
     caption(F[f > 0.5 ? b : a]);
   }
 
-  // 압축된 영화 리듬 (~22초: 커튼 뒤에 놓인 첫 장면 DAY[0] 6:00에서 뚝 끊김 없이 이어서 흐름)
   let plan = [], total = 0;
   function makePlan() {
     const near = (h) => DAY.reduce((p, i) => Math.abs(F[i].hr - h) < Math.abs(F[p].hr - h) ? i : p, DAY[0]);
@@ -969,7 +947,6 @@
     if (!auto) return;
     let t = (now - t0) / 1000;
     const T = t;
-    S.zoom = 1.04 - 0.04 * Math.min(1, T / total);
     $('dayProg').style.inlineSize = Math.min(100, (T / total) * 100).toFixed(1) + '%';
     for (const p of plan) {
       if (t > p.dur) { t -= p.dur; continue; }
@@ -1001,7 +978,6 @@
     clearTimers();
     auto = false;
     cancelAnimationFrame(raf);
-    S.zoom = 1;
     stage.classList.add('is-text-gone', 'is-opened', 'is-hand');
     stage.classList.remove('is-opening', 'is-seam');
     if (!F.length) return;
@@ -1083,7 +1059,6 @@
       await Promise.all(first.map(one));
       buildTicks();
       makePlan();
-      S.zoom = 1.04;
       show(DAY[0], DAY[0], 0);
       loaded = true;
       rest.forEach((i) => one(i));
@@ -1095,6 +1070,7 @@
     clearTimers();
     auto = false;
     cancelAnimationFrame(raf);
+    sec.setAttribute('data-tone', 'day');
     stage.classList.remove('is-text-gone', 'is-seam', 'is-opening', 'is-opened', 'is-hand');
     stage.classList.add('is-titled');
 
@@ -1103,15 +1079,11 @@
 
     if (reducedMotion) { handOver(); return; }
 
-    // 커튼 뒤 시작 장면과 줌 배율을 재생 첫 프레임(DAY[0], 1.04)과 완전히 일치시킴
-    S.zoom = 1.04;
     lastName = '';
     show(DAY[0], DAY[0], 0);
 
-    // 1. 명조 안내 글이 스르르 사라지고 중앙에 가느다란 빛의 틈이 맺힘
     stage.classList.add('is-text-gone', 'is-seam');
     timers.push(setTimeout(() => {
-      // 2. 커튼처럼 중앙에서 양옆으로 고요하게 열림 (1.85초)
       stage.classList.remove('is-seam');
       stage.classList.add('is-opening');
       timers.push(setTimeout(() => {
@@ -1122,7 +1094,6 @@
     }, 650));
   }
 
-  // 조작 연결
   const sl = $('daySlider');
   function slideAt(e) {
     const r = sl.getBoundingClientRect();
@@ -1146,6 +1117,7 @@
   };
 
   fit();
+  if ('ResizeObserver' in window) new ResizeObserver(fit).observe(stage);
   window.addEventListener('resize', () => {
     const nextAsp = isTall() ? 'tall' : 'wide';
     if (nextAsp !== ASP && loaded) {
@@ -1155,7 +1127,6 @@
     fit();
   });
 
-  // 히어로 근처에서 미리 조용히 불러오기 시작 + 화면에 40% 들어오면 정중하게 중앙 열림 시작
   if ('IntersectionObserver' in window) {
     const preObs = new IntersectionObserver((entries) => {
       if (entries[0].isIntersecting) { loadFrames(); preObs.disconnect(); }
