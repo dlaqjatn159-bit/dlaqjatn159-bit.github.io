@@ -43,6 +43,29 @@
 .day-cinema-sec[data-tone="evening"] { background: #2D2A26; }
 .day-cinema-sec[data-tone="night"] { background: #191715; }
 
+/* PC 양옆 빈자리: 지금 장면 사진의 양끝 벽 색을 그대로 이어 받음(장면이 바뀌면 같이 바뀜) */
+.day-cinema-sec::before,
+.day-cinema-sec::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inline-size: 50%;
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.day-cinema-sec::before {
+  inset-inline-start: 0;
+  background: linear-gradient(to bottom, var(--edge-l-top, transparent) 0%, var(--edge-l, transparent) 24%);
+}
+.day-cinema-sec::after {
+  inset-inline-end: 0;
+  background: linear-gradient(to bottom, var(--edge-r-top, transparent) 0%, var(--edge-r, transparent) 24%);
+}
+.day-cinema-sec.is-edged.has-sides::before,
+.day-cinema-sec.is-edged.has-sides::after { opacity: 1; }
+
 /* PC: 원본 16:10 비율 100% 보존(천장~바닥 무잘림), 세로 높이에 맞춰 최대로 시원하게 */
 .day-cinema-stage {
   position: relative;
@@ -51,6 +74,7 @@
   max-block-size: calc(100dvh - 72px);
   background: var(--rd-site-color-bg);
   overflow: hidden;
+  z-index: 1;
 }
 #dayFilm {
   position: absolute;
@@ -259,7 +283,9 @@
   letter-spacing: 0.04em;
   transition: opacity 0.4s ease;
 }
-.day-cap-name.is-swap { opacity: 0; }
+.day-cap-name { display: grid; }
+.day-cap-name > span { grid-area: 1 / 1; white-space: nowrap; transition: opacity 0.9s ease; }
+.day-cap-name > span.is-out { opacity: 0; }
 
 /* 아래 끝 2px 하루 진행선 */
 .day-prog {
@@ -382,6 +408,8 @@
     justify-content: center;
     scroll-margin-top: 64px;
   }
+  .day-cinema-sec::before,
+  .day-cinema-sec::after { display: none; }
   .day-cinema-stage {
     inline-size: min(100%, calc((100dvh - 160px) * 0.75));
     aspect-ratio: 3 / 4;
@@ -410,7 +438,8 @@
   .day-panel-cta { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .day-wing, .day-seam, .day-intro-eyebrow, .day-intro-title, .day-intro-sub, .day-cinema-sec { transition-duration: 0.01s !important; }
+  .day-wing, .day-seam, .day-intro-eyebrow, .day-intro-title, .day-intro-sub, .day-cinema-sec,
+  .day-cinema-sec::before, .day-cinema-sec::after { transition-duration: 0.01s !important; }
 }
 </style>
 
@@ -858,6 +887,7 @@
     const d = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.max(1, Math.round(stage.clientWidth * d));
     cv.height = Math.max(1, Math.round(stage.clientHeight * d));
+    sec.classList.toggle('has-sides', !isTall() && stage.clientWidth < sec.clientWidth - 2);
     draw();
   }
   const ok = (im) => im && im.complete && im.naturalWidth > 0;
@@ -879,6 +909,52 @@
     cx.drawImage(im, 0, 0, cv.width, cv.height);
     return true;
   }
+  // 사진 양끝의 벽 색(사진마다 한 번만 재서 기억) — 왼쪽은 소파 위, 오른쪽은 바닥 위 벽만
+  const EDGE = new WeakMap();
+  const ec = document.createElement('canvas');
+  ec.width = 4; ec.height = 12;
+  const ex = ec.getContext('2d', { willReadFrequently: true });
+  function avg(im, x0, y0, x1, y1) {
+    const W = im.naturalWidth, H = im.naturalHeight;
+    ex.clearRect(0, 0, 4, 12);
+    ex.imageSmoothingEnabled = true;
+    ex.imageSmoothingQuality = 'high';
+    ex.drawImage(im, W * x0, H * y0, W * (x1 - x0), H * (y1 - y0), 0, 0, 4, 12);
+    const d = ex.getImageData(0, 0, 4, 12).data;
+    let r = 0, g = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+    const n = d.length / 4;
+    return [r / n, g / n, b / n];
+  }
+  function edgeOf(im) {
+    if (!ok(im)) return null;
+    let e = EDGE.get(im);
+    if (e) return e;
+    try {
+      e = {
+        lt: avg(im, 0, 0, 0.012, 0.06), l: avg(im, 0, 0.14, 0.012, 0.46),
+        rt: avg(im, 0.988, 0, 1, 0.06), r: avg(im, 0.988, 0.14, 1, 0.66)
+      };
+    } catch (err) { e = false; }
+    EDGE.set(im, e);
+    return e;
+  }
+  const rgb = (a, b, f) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(',')})`;
+  let lastEdge = '';
+  function paintEdges(A, B, f) {
+    if (isTall()) return;
+    const ea = edgeOf(A) || edgeOf(B), eb = (f > 0.001 && edgeOf(B)) || ea;
+    if (!ea) return;
+    const k = ea === eb ? 0 : f;
+    const v = [rgb(ea.lt, eb.lt, k), rgb(ea.l, eb.l, k), rgb(ea.rt, eb.rt, k), rgb(ea.r, eb.r, k)];
+    const key = v.join('|');
+    if (key === lastEdge) return;
+    lastEdge = key;
+    sec.style.setProperty('--edge-l-top', v[0]);
+    sec.style.setProperty('--edge-l', v[1]);
+    sec.style.setProperty('--edge-r-top', v[2]);
+    sec.style.setProperty('--edge-r', v[3]);
+  }
   function draw() {
     cx.globalAlpha = 1;
     cx.fillStyle = '#191715';
@@ -887,6 +963,7 @@
     if (!blit(A, 1)) blit(B, 1);
     if (S.f > 0.001 && S.b !== S.a) blit(B, S.f);
     cx.globalAlpha = 1;
+    paintEdges(A, S.b !== S.a ? B : A, S.f);
   }
 
   function caption(fr) {
@@ -897,8 +974,17 @@
     if (n !== lastName) {
       const el = $('dayCapName');
       lastName = n;
-      el.classList.add('is-swap');
-      setTimeout(() => { el.textContent = n; el.classList.remove('is-swap'); }, el.textContent ? 300 : 0);
+      const old = [...el.children];
+      if (old.length && old[old.length - 1].textContent === n && !old[old.length - 1].classList.contains('is-out')) return;
+      const sp = document.createElement('span');
+      sp.textContent = n;
+      if (old.length) {
+        sp.className = 'is-out';
+        el.appendChild(sp);
+        sp.getBoundingClientRect();
+        sp.classList.remove('is-out');
+        old.forEach((o) => { o.classList.add('is-out'); setTimeout(() => o.remove(), 950); });
+      } else el.appendChild(sp);
     }
   }
   function show(a, b, f) {
@@ -919,18 +1005,54 @@
       ['n', 'off', 1.8], ['hold', 2.0]
     ];
     plan = []; total = 0;
-    let cur = DAY[0];
+    let cur = DAY[0], day = null;
     for (const s of seq) {
+      if (s[0] === 'd') {
+        const to = near(s[1]);
+        if (!day) { day = { kind: 'day', ts: [0], hs: [F[cur].hr], dur: 0 }; plan.push(day); }
+        day.dur += s[2];
+        day.ts.push(day.dur); day.hs.push(F[to].hr);
+        total += s[2]; cur = to;
+        continue;
+      }
+      day = null;
       if (s[0] === 'hold') { plan.push({ kind: 'hold', at: cur, dur: s[1] }); total += s[1]; continue; }
-      const to = s[0] === 'd' ? near(s[1]) : N[s[1]];
+      const to = N[s[1]];
       if (to == null) continue;
-      plan.push({ kind: s[0] === 'd' ? 'run' : 'fade', from: cur, to, dur: s[2] });
+      plan.push({ kind: 'fade', from: cur, to, dur: s[2] });
       total += s[2]; cur = to;
     }
+    plan.forEach((p) => { if (p.kind === 'day') p.m = slopes(p.ts, p.hs); });
+  }
+  // 마디를 지나도 속도가 끊기지 않는 곡선(단조 3차) — 처음·끝 기울기 0이라 출발·도착만 부드럽게
+  function slopes(x, y) {
+    const n = x.length, d = [], m = new Array(n).fill(0);
+    for (let i = 0; i < n - 1; i++) d.push((y[i + 1] - y[i]) / (x[i + 1] - x[i]));
+    for (let i = 1; i < n - 1; i++) {
+      if (d[i - 1] * d[i] <= 0) continue;
+      const w1 = 2 * (x[i + 1] - x[i]) + (x[i] - x[i - 1]), w2 = (x[i + 1] - x[i]) + 2 * (x[i] - x[i - 1]);
+      m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
+    }
+    return m;
+  }
+  function hourAt(p, t) {
+    const x = p.ts, y = p.hs, m = p.m;
+    let i = 0;
+    while (i < x.length - 2 && t > x[i + 1]) i++;
+    const h = x[i + 1] - x[i], s = Math.max(0, Math.min(1, (t - x[i]) / h));
+    const s2 = s * s, s3 = s2 * s;
+    return (2 * s3 - 3 * s2 + 1) * y[i] + (s3 - 2 * s2 + s) * h * m[i] + (-2 * s3 + 3 * s2) * y[i + 1] + (s3 - s2) * h * m[i + 1];
+  }
+  function posAtHour(h) {
+    let lo = 0, hi = DAY.length - 1;
+    if (h <= F[DAY[0]].hr) return 0;
+    if (h >= F[DAY[hi]].hr) return hi;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (F[DAY[mid]].hr <= h) lo = mid; else hi = mid; }
+    const a = F[DAY[lo]].hr, b = F[DAY[hi]].hr;
+    return lo + (h - a) / (b - a);
   }
 
   const ease = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-  const smooth = (k) => { const e = 0.12; return k < e ? (k * k) / (2 * e * (1 - e)) : k > 1 - e ? 1 - ((1 - k) * (1 - k)) / (2 * e * (1 - e)) : (k - e / 2) / (1 - e); };
 
   function clearTimers() { timers.forEach(clearTimeout); timers = []; }
 
@@ -954,8 +1076,7 @@
       if (p.kind === 'hold') show(p.at, p.at, 0);
       else if (p.kind === 'fade') show(p.from, p.to, ease(k));
       else {
-        const ia = DAY.indexOf(p.from), ib = DAY.indexOf(p.to);
-        const u = ia + (ib - ia) * smooth(k);
+        const u = posAtHour(hourAt(p, t));
         const i0 = Math.floor(u), i1 = Math.min(DAY.length - 1, i0 + 1);
         show(DAY[i0], DAY[i1], u - i0);
       }
@@ -980,6 +1101,7 @@
     cancelAnimationFrame(raf);
     stage.classList.add('is-text-gone', 'is-opened', 'is-hand');
     stage.classList.remove('is-opening', 'is-seam');
+    sec.classList.add('is-edged');
     if (!F.length) return;
     const cur = F[S.f > 0.5 ? S.b : S.a];
     nightMode = cur.kind !== 'day';
@@ -1071,6 +1193,7 @@
     auto = false;
     cancelAnimationFrame(raf);
     sec.setAttribute('data-tone', 'day');
+    sec.classList.remove('is-edged');
     stage.classList.remove('is-text-gone', 'is-seam', 'is-opening', 'is-opened', 'is-hand');
     stage.classList.add('is-titled');
 
@@ -1086,6 +1209,7 @@
     timers.push(setTimeout(() => {
       stage.classList.remove('is-seam');
       stage.classList.add('is-opening');
+      sec.classList.add('is-edged');
       timers.push(setTimeout(() => {
         stage.classList.remove('is-opening');
         stage.classList.add('is-opened');
