@@ -856,14 +856,21 @@
   let auto = false, t0 = 0, raf = 0, timers = [];
   let lastName = '', nightMode = false, dayPos = 0;
   let lights = { ceil: false, cove: false };
-  const S = { a: 0, b: 0, f: 0 };
+  const S = { a: 0, b: 0, f: 0, v: null };
+  // 겉커튼 여닫기(AI 할 일 #320): am = 새벽 6:00 다 닫힌 장면(여기서 열리는 동영상 c_am.mp4가 d0600까지)
+  // pm = 간접등 아래 다 닫힌 장면(n3_cove에서 닫히는 동영상 c_pm.mp4가 여기까지) · shut = 다 닫힌 채 불 끈 끝 장면
+  // 동영상은 레일을 따라 안쪽 주름부터 모이고 펴지는 61장을 천천히 출발 · 천천히 멈춤으로 묶은 것(초당 30장)
+  let AM = -1, PM = -1, SHUT = -1;
+  const VID = {};
+  const startFrame = () => AM >= 0 ? AM : DAY[0];
 
   function chapter(fr) {
     if (!fr) return '';
     if (fr.kind === 'ceil') return '밤 · 거실등';
     if (fr.kind === 'both') return '밤 · 거실등과 간접등';
-    if (fr.kind === 'cove') return '밤 · 커튼박스 간접등';
-    if (fr.kind === 'off') return '불을 끄면';
+    if (fr.kind === 'cove' || fr.kind === 'pm') return '밤 · 커튼박스 간접등';
+    if (fr.kind === 'off' || fr.kind === 'shut') return '불을 끄면';
+    if (fr.kind === 'am') return '아침 햇살';
     const h = fr.hr;
     if (h < 9.5) return '아침 햇살';
     if (h < 13.5) return '한낮';
@@ -878,7 +885,8 @@
   }
   function syncSectionTone(fr) {
     if (!fr) return;
-    const tone = (fr.kind === 'off' || fr.kind === 'cove') ? 'night'
+    const tone = (fr.kind === 'off' || fr.kind === 'cove' || fr.kind === 'pm' || fr.kind === 'shut') ? 'night'
+      : fr.kind === 'am' ? 'day'
       : (fr.kind !== 'day' || fr.hr >= 19.2) ? 'evening' : 'day';
     if (sec.getAttribute('data-tone') !== tone) sec.setAttribute('data-tone', tone);
   }
@@ -960,6 +968,11 @@
     cx.fillStyle = '#191715';
     cx.fillRect(0, 0, cv.width, cv.height);
     const A = pick(S.a), B = pick(S.b);
+    if (S.v && S.v.readyState >= 2) {      // 여닫기 동영상의 지금 장면
+      cx.drawImage(S.v, 0, 0, cv.width, cv.height);
+      paintEdges(A, B, S.f);
+      return;
+    }
     if (!blit(A, 1)) blit(B, 1);
     if (S.f > 0.001 && S.b !== S.a) blit(B, S.f);
     cx.globalAlpha = 1;
@@ -969,7 +982,7 @@
   function caption(fr) {
     if (!fr) return;
     syncSectionTone(fr);
-    $('dayCapTime').textContent = fr.kind === 'day' ? clock(fr.hr) : (fr.kind === 'off' ? '잠들기 전' : '밤');
+    $('dayCapTime').textContent = (fr.kind === 'day' || fr.kind === 'am') ? clock(fr.hr) : ((fr.kind === 'off' || fr.kind === 'shut') ? '잠들기 전' : '밤');
     const n = chapter(fr);
     if (n !== lastName) {
       const el = $('dayCapName');
@@ -987,26 +1000,49 @@
       } else el.appendChild(sp);
     }
   }
-  function show(a, b, f) {
-    S.a = a; S.b = b; S.f = f;
+  function show(a, b, f, v) {
+    S.a = a; S.b = b; S.f = f; S.v = v || null;
     draw();
     caption(F[f > 0.5 ? b : a]);
   }
+  function stopClips() { Object.values(VID).forEach((v) => { try { v.pause(); } catch (e) {} }); }
 
   let plan = [], total = 0;
   function makePlan() {
     const near = (h) => DAY.reduce((p, i) => Math.abs(F[i].hr - h) < Math.abs(F[p].hr - h) ? i : p, DAY[0]);
+    const curtain = AM >= 0 && PM >= 0 && SHUT >= 0 && N.cove != null;
     const seq = [
       ['hold', 0.6],
+      ...(curtain ? [['open', 2.5]] : []),      // 닫힌 겉커튼이 새벽빛 속에 열림(속커튼은 그대로)
       ['d', 10.5, 3.0], ['d', 14.0, 2.4], ['d', 17.5, 2.8], ['d', 18.8, 2.2], ['d', 20.0, 2.0], ['hold', 0.5],
       ['n', 'ceil', 1.4], ['hold', 1.7],
       ['n', 'both', 1.1], ['hold', 1.2],
-      ['n', 'cove', 1.2], ['hold', 1.8],
-      ['n', 'off', 1.8], ['hold', 2.0]
+      ...(curtain ? [
+        ['n', 'cove', 1.2], ['hold', 1.2],
+        ['close', 2.5], ['hold', 1.5],      // 간접등 아래 겉커튼이 끝까지 닫히고 잠깐 머묾
+        ['shut', 1.2], ['hold', 0.8]        // 간접등이 꺼지고 닫힌 커튼만 어둠 속에 남은 채 짧게 끝
+      ] : [
+        ['n', 'cove', 1.2], ['hold', 1.8],
+        ['n', 'off', 1.8], ['hold', 2.0]
+      ])
     ];
     plan = []; total = 0;
-    let cur = DAY[0], day = null;
+    let cur = startFrame(), day = null;
     for (const s of seq) {
+      if (s[0] === 'open' || s[0] === 'close') {
+        day = null;
+        const op = s[0] === 'open';
+        const from = op ? AM : N.cove, to = op ? DAY[0] : PM;
+        plan.push({ kind: 'clip', name: op ? 'am' : 'pm', from, to, dur: s[1] });
+        total += s[1]; cur = to;
+        continue;
+      }
+      if (s[0] === 'shut') {
+        day = null;
+        plan.push({ kind: 'fade', from: cur, to: SHUT, dur: s[1] });
+        total += s[1]; cur = SHUT;
+        continue;
+      }
       if (s[0] === 'd') {
         const to = near(s[1]);
         if (!day) { day = { kind: 'day', ts: [0], hs: [F[cur].hr], dur: 0 }; plan.push(day); }
@@ -1062,6 +1098,8 @@
     stage.classList.remove('is-hand');
     t0 = performance.now();
     lastName = '';
+    plan.forEach((p) => { p.on = false; p.bad = false; p.wait = 0; });
+    stopClips();
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(tick);
   }
@@ -1075,6 +1113,26 @@
       const k = p.dur ? t / p.dur : 1;
       if (p.kind === 'hold') show(p.at, p.at, 0);
       else if (p.kind === 'fade') show(p.from, p.to, ease(k));
+      else if (p.kind === 'clip') {      // 겉커튼 여닫기 동영상(천천히 출발 · 천천히 멈춤이 이미 들어 있음)
+        const v = VID[p.name];
+        if (!v || !v.okd || p.bad) show(p.from, p.to, ease(k));      // 동영상을 못 받았거나 못 틀면 두 장면을 겹쳐 넘김
+        else {
+          if (!p.on) {
+            p.on = true;
+            try { v.currentTime = 0; } catch (e) {}
+            const pr = v.play();
+            if (pr && pr.catch) pr.catch(() => { p.bad = true; });
+          }
+          const lag = t - v.currentTime;      // 폰이 느려 동영상이 처지면 영상 시계를 기다리게(다 합쳐 1.5초까지)
+          if (!v.ended && lag > 0.1) {
+            p.wait = (p.wait || 0) + (lag - 0.1);
+            if (p.wait > 1.5) { p.bad = true; v.pause(); }
+            else { t0 += (lag - 0.1) * 1000; t -= lag - 0.1; }
+          }
+          if (p.bad) show(p.from, p.to, ease(Math.min(1, t / p.dur)));
+          else show(p.from, p.to, Math.min(1, t / p.dur), v);
+        }
+      }
       else {
         const u = posAtHour(hourAt(p, t));
         const i0 = Math.floor(u), i1 = Math.min(DAY.length - 1, i0 + 1);
@@ -1099,18 +1157,20 @@
     clearTimers();
     auto = false;
     cancelAnimationFrame(raf);
+    stopClips();
+    if (S.v) { const p = S.f > 0.5 ? S.b : S.a; show(p, p, 0); }      // 여닫는 도중 손으로 넘기면 가까운 끝 장면으로
     stage.classList.add('is-text-gone', 'is-opened', 'is-hand');
     stage.classList.remove('is-opening', 'is-seam');
     sec.classList.add('is-edged');
     if (!F.length) return;
     const cur = F[S.f > 0.5 ? S.b : S.a];
-    nightMode = cur.kind !== 'day';
-    if (cur.kind === 'day') {
+    nightMode = cur.kind !== 'day' && cur.kind !== 'am';
+    if (cur.kind === 'day' || cur.kind === 'am') {
       dayPos = Math.max(0, DAY.indexOf(S.f > 0.5 ? S.b : S.a));
       lights = { ceil: false, cove: false };
     } else {
       dayPos = DAY.length - 1;
-      lights = { ceil: cur.kind === 'ceil' || cur.kind === 'both', cove: cur.kind === 'cove' || cur.kind === 'both' };
+      lights = { ceil: cur.kind === 'ceil' || cur.kind === 'both', cove: cur.kind === 'cove' || cur.kind === 'both' || cur.kind === 'pm' };
     }
     syncUI();
     draw();
@@ -1161,7 +1221,29 @@
       const base = 'media/dayfilm/frames_' + ASP + '/';
       F = await fetch(base + 'frames.json', { cache: 'no-cache' }).then((r) => r.json());
       DAY = F.map((f, i) => f.kind === 'day' ? i : -1).filter((i) => i >= 0).sort((a, b) => F[a].hr - F[b].hr);
-      N = {}; F.forEach((f, i) => { if (f.kind !== 'day') N[f.kind] = i; });
+      AM = F.findIndex((f) => f.kind === 'am');
+      PM = F.findIndex((f) => f.kind === 'pm');
+      SHUT = F.findIndex((f) => f.kind === 'shut');
+      N = {}; F.forEach((f, i) => { if (f.kind !== 'day' && f.kind !== 'am' && f.kind !== 'pm' && f.kind !== 'shut') N[f.kind] = i; });
+      // 여닫기 동영상은 통째로 받아 둔 뒤 틀기(폰이 미리 받지 않아 도중에 멈추는 일 없게)
+      stopClips();
+      Object.keys(VID).forEach((k) => delete VID[k]);
+      const clip = (i, name) => {
+        if (i < 0 || !F[i].clip || reducedMotion) return Promise.resolve();
+        return fetch(base + F[i].clip).then((r) => r.ok ? r.blob() : Promise.reject()).then((b) => new Promise((res) => {
+          const v = document.createElement('video');
+          v.muted = true; v.defaultMuted = true; v.playsInline = true;
+          v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+          v.preload = 'auto';
+          const done = () => { v.okd = v.readyState >= 2; res(); };
+          v.addEventListener('loadeddata', done, { once: true });
+          v.addEventListener('error', res, { once: true });
+          setTimeout(res, 8000);
+          v.src = URL.createObjectURL(b);
+          VID[name] = v;
+        })).catch(() => {});
+      };
+      const amClip = clip(AM, 'am');
       const first = F.map((f, i) => i).filter((i) => F[i].kind !== 'day' || Math.round(F[i].hr * 60) % 30 === 0);
       const rest = F.map((f, i) => i).filter((i) => !first.includes(i)).sort((a, b) => (Math.round(F[a].hr * 60) % 10 ? 1 : 0) - (Math.round(F[b].hr * 60) % 10 ? 1 : 0) || a - b);   // 10분 장면 먼저, 5분 사이 장면은 맨 나중
       IM = F.map(() => null);
@@ -1178,11 +1260,13 @@
         im.src = base + F[i].id + '.webp';
         IM[i] = im;
       });
-      await Promise.all(first.map(one));
+      await Promise.all([...first.map(one), amClip]);
       buildTicks();
       makePlan();
-      show(DAY[0], DAY[0], 0);
+      const s0 = reducedMotion ? DAY[0] : startFrame();
+      show(s0, s0, 0);
       loaded = true;
+      clip(PM, 'pm');
       rest.forEach((i) => one(i));
     })();
     return loadingPromise;
@@ -1192,6 +1276,7 @@
     clearTimers();
     auto = false;
     cancelAnimationFrame(raf);
+    stopClips();
     sec.setAttribute('data-tone', 'day');
     sec.classList.remove('is-edged');
     stage.classList.remove('is-text-gone', 'is-seam', 'is-opening', 'is-opened', 'is-hand');
@@ -1203,7 +1288,7 @@
     if (reducedMotion) { handOver(); return; }
 
     lastName = '';
-    show(DAY[0], DAY[0], 0);
+    show(startFrame(), startFrame(), 0);
 
     stage.classList.add('is-text-gone', 'is-seam');
     timers.push(setTimeout(() => {
@@ -1234,10 +1319,18 @@
   $('dayHint').onclick = (e) => { e.stopPropagation(); handOver(); };
   $('dayCurtain').onclick = () => { if (loaded) handOver(); };
   cv.addEventListener('click', () => { if (auto) handOver(); });
+  // 처음부터 다시: 지금 장면(보통 밤의 닫힌 커튼)에서 새벽의 닫힌 커튼으로 겹쳐 넘긴 뒤 바로 영상(AI 할 일 #320)
   $('dayReplay').onclick = (e) => {
     e.stopPropagation();
     nightMode = false;
-    runCourteousEntrance();
+    if (reducedMotion || !loaded || AM < 0) { runCourteousEntrance(); return; }
+    clearTimers();
+    auto = false;
+    stopClips();
+    stage.classList.remove('is-hand');
+    lastName = '';
+    fadeTo(startFrame(), 1.2);
+    timers.push(setTimeout(playFilm, 1250));
   };
 
   fit();
