@@ -1041,7 +1041,7 @@
       DAY = F.map((f, i) => f.kind === 'day' ? i : -1).filter((i) => i >= 0).sort((a, b) => F[a].hr - F[b].hr);
       N = {}; F.forEach((f, i) => { if (f.kind !== 'day') N[f.kind] = i; });
       const first = F.map((f, i) => i).filter((i) => F[i].kind !== 'day' || Math.round(F[i].hr * 60) % 30 === 0);
-      const rest = F.map((f, i) => i).filter((i) => !first.includes(i));
+      const rest = F.map((f, i) => i).filter((i) => !first.includes(i)).sort((a, b) => (Math.round(F[a].hr * 60) % 10 ? 1 : 0) - (Math.round(F[b].hr * 60) % 10 ? 1 : 0) || a - b);   // 10분 장면 먼저, 5분 사이 장면은 맨 나중
       IM = F.map(() => null);
       let got = 0;
       const one = (i) => new Promise((res) => {
