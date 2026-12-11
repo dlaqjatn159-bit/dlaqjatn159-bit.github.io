@@ -24,6 +24,422 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"LocalBusiness","@id":"https://redam.kr/#redam","name":"리담 Re.dam","description":"직접 찾아가 공간의 색과 빛을 측정하고, 어울리는 커튼·블라인드를 이유와 함께 추천해 드립니다.","url":"https://redam.kr/","image":"https://redam.kr/assets/og-home.jpg","telephone":"+82-10-7523-1952","areaServed":["서울특별시","하남시","구리시","남양주시","성남시","광주시"],"openingHours":"Mo-Su 09:00-21:00","sameAs":["https://blog.naver.com/redamcurtain","https://www.instagram.com/redamcurtain"]}
 </script>
+<style>
+/* ── 히어로 → 중앙에서 커튼처럼 열리는 풀화면 '하루의 시작과 끝' 시안 ── */
+.day-cinema-sec {
+  position: relative;
+  inline-size: 100%;
+  min-block-size: calc(100dvh - 72px);
+  background: var(--rd-site-color-bg);
+  overflow: hidden;
+  padding: 0;
+  scroll-margin-top: 72px;
+}
+.day-cinema-stage {
+  position: relative;
+  inline-size: 100%;
+  block-size: calc(100dvh - 72px);
+  min-block-size: 540px;
+  background: var(--rd-site-color-bg);
+  overflow: hidden;
+}
+#dayFilm {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+  cursor: pointer;
+}
+
+/* 중앙에서 양옆으로 부드럽게 열리는 두 장의 미색 막 (커튼 열림 은유) */
+.day-curtain-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: auto;
+  overflow: hidden;
+}
+.day-cinema-stage.is-opened .day-curtain-layer {
+  pointer-events: none;
+}
+.day-wing {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 50.2%;
+  background: var(--rd-site-color-bg);
+  will-change: transform;
+  transition: transform 1.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.day-wing--left {
+  inset-inline-start: 0;
+  transform: translateX(0);
+}
+.day-wing--right {
+  inset-inline-end: 0;
+  transform: translateX(0);
+}
+/* 안쪽 가장자리 아주 은은한 부드러운 그림자(종이·천 결 느낌) */
+.day-wing--left::after,
+.day-wing--right::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inline-size: 28px;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+}
+.day-wing--left::after {
+  inset-inline-end: -28px;
+  background: linear-gradient(to right, rgba(247, 245, 241, 0.72), rgba(247, 245, 241, 0));
+}
+.day-wing--right::after {
+  inset-inline-start: -28px;
+  background: linear-gradient(to left, rgba(247, 245, 241, 0.72), rgba(247, 245, 241, 0));
+}
+.day-cinema-stage.is-opening .day-wing--left::after,
+.day-cinema-stage.is-opening .day-wing--right::after {
+  opacity: 1;
+}
+.day-cinema-stage.is-opening .day-wing--left,
+.day-cinema-stage.is-opened .day-wing--left {
+  transform: translateX(-104%);
+}
+.day-cinema-stage.is-opening .day-wing--right,
+.day-cinema-stage.is-opened .day-wing--right {
+  transform: translateX(104%);
+}
+
+/* 중앙 빛의 틈선: 열리기 직전 중앙에 고요히 빛이 맺힘 */
+.day-seam {
+  position: absolute;
+  inset-block: 14%;
+  inset-inline-start: 50%;
+  inline-size: 1px;
+  background: linear-gradient(to bottom, transparent, rgba(182, 152, 114, 0.55) 25%, rgba(182, 152, 114, 0.55) 75%, transparent);
+  transform: translateX(-50%) scaleY(0);
+  opacity: 0;
+  z-index: 6;
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+  pointer-events: none;
+}
+.day-cinema-stage.is-seam .day-seam {
+  transform: translateX(-50%) scaleY(1);
+  opacity: 1;
+}
+.day-cinema-stage.is-opening .day-seam,
+.day-cinema-stage.is-opened .day-seam {
+  opacity: 0;
+}
+
+/* 미색 바탕 위 정중한 검은 명조 시작 글 */
+.day-intro-copy {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  color: var(--rd-site-color-text);
+  pointer-events: none;
+}
+.day-intro-eyebrow {
+  margin: 0 0 14px;
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  color: var(--rd-site-color-text-muted);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.9s ease, transform 0.9s ease;
+}
+.day-intro-title {
+  margin: 0;
+  font-family: var(--rd-site-font-serif);
+  font-weight: 400;
+  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 3.25rem);
+  letter-spacing: 0.04em;
+  line-height: 1.38;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 1.1s ease 0.12s, transform 1.1s ease 0.12s;
+}
+.day-intro-sub {
+  margin: 18px 0 0;
+  max-inline-size: 480px;
+  font-family: var(--rd-site-font-serif);
+  font-size: clamp(0.9375rem, 0.85rem + 0.35vw, 1.125rem);
+  color: var(--rd-site-color-text-body);
+  line-height: 1.7;
+  word-break: keep-all;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 1.1s ease 0.32s, transform 1.1s ease 0.32s;
+}
+.day-cinema-stage.is-titled .day-intro-eyebrow,
+.day-cinema-stage.is-titled .day-intro-title,
+.day-cinema-stage.is-titled .day-intro-sub {
+  opacity: 1;
+  transform: none;
+}
+.day-cinema-stage.is-text-gone .day-intro-eyebrow,
+.day-cinema-stage.is-text-gone .day-intro-title,
+.day-cinema-stage.is-text-gone .day-intro-sub,
+.day-cinema-stage.is-opening .day-intro-eyebrow,
+.day-cinema-stage.is-opening .day-intro-title,
+.day-cinema-stage.is-opening .day-intro-sub,
+.day-cinema-stage.is-opened .day-intro-eyebrow,
+.day-cinema-stage.is-opened .day-intro-title,
+.day-cinema-stage.is-opened .day-intro-sub {
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.65s ease, transform 0.65s ease;
+}
+
+.day-load-line {
+  position: absolute;
+  inset-block-end: 42px;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  inline-size: 112px;
+  block-size: 1px;
+  background: var(--rd-site-color-line);
+  overflow: hidden;
+  z-index: 7;
+  transition: opacity 0.5s ease;
+}
+.day-load-line i {
+  display: block;
+  block-size: 100%;
+  inline-size: 0%;
+  background: var(--rd-site-color-text-muted);
+  transition: inline-size 0.25s ease;
+}
+.day-cinema-stage.is-opening .day-load-line,
+.day-cinema-stage.is-opened .day-load-line {
+  opacity: 0;
+}
+
+/* 왼쪽 위 고요한 상담 안내 문구 (알약 없이 순수 글자 · 조작판 열리면 사라짐) */
+.day-purpose-badge {
+  position: absolute;
+  inset-block-start: clamp(20px, 2.6vw, 30px);
+  inset-inline-start: clamp(20px, 3.6vw, 48px);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-inline-size: calc(100% - 40px);
+  padding: 0;
+  color: rgba(247, 245, 241, 0.94);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.48), 0 0 2px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition: opacity 0.65s ease, transform 0.65s ease;
+}
+.day-cinema-stage.is-opened:not(.is-hand) .day-purpose-badge {
+  opacity: 1;
+  transform: none;
+}
+.day-purpose-dot {
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  background: #D6A466;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.35);
+  flex: none;
+}
+.day-purpose-badge strong {
+  font-weight: 500;
+  color: #FFFFFF;
+}
+
+/* 왼쪽 아래 고요한 시각 · 장면 이름 (PC에서는 조작판이 나와도 제자리 유지) */
+.day-cap {
+  position: absolute;
+  inset-inline-start: clamp(20px, 3.6vw, 48px);
+  inset-block-end: 34px;
+  z-index: 3;
+  color: #F7F5F1;
+  pointer-events: none;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.42);
+  opacity: 0;
+  transition: opacity 0.8s ease, inset-block-end 0.55s ease;
+}
+.day-cinema-stage.is-opened .day-cap { opacity: 1; }
+.day-cap-time {
+  font-family: var(--rd-site-font-serif);
+  font-size: clamp(0.8125rem, 0.78rem + 0.2vw, 0.9375rem);
+  letter-spacing: 0.1em;
+  opacity: 0.88;
+}
+.day-cap-name {
+  margin-block-start: 6px;
+  font-family: var(--rd-site-font-serif);
+  font-size: clamp(1.375rem, 1.1rem + 1.1vw, 2rem);
+  letter-spacing: 0.04em;
+  transition: opacity 0.4s ease;
+}
+.day-cap-name.is-swap { opacity: 0; }
+
+/* 아래 끝 2px 하루 진행선 */
+.day-prog {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 2px;
+  background: rgba(255, 255, 255, 0.16);
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.day-cinema-stage.is-opened:not(.is-hand) .day-prog { opacity: 1; }
+.day-prog i {
+  display: block;
+  block-size: 100%;
+  inline-size: 0%;
+  background: #D6A466;
+}
+
+/* 오른쪽 아래 '직접 바꿔 보기' 조용한 버튼 */
+.day-hint {
+  position: absolute;
+  inset-inline-end: clamp(20px, 3.6vw, 48px);
+  inset-block-end: 30px;
+  z-index: 4;
+  min-inline-size: 48px;
+  min-block-size: 48px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(24, 21, 18, 0.36);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #F7F5F1;
+  font-size: 0.875rem;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease, background-color 0.25s ease;
+}
+.day-cinema-stage.is-opened:not(.is-hand) .day-hint {
+  opacity: 1;
+  pointer-events: auto;
+}
+.day-hint:hover { background: rgba(24, 21, 18, 0.56); }
+
+/* 직접 조절 패널 (작고 가벼운 반투명 유리 · 1바퀴 끝나거나 누르면 올라옴) */
+.day-panel {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-end: 24px;
+  transform: translate(-50%, 16px);
+  z-index: 4;
+  inline-size: min(660px, calc(100% - 32px));
+  padding: 12px 18px 10px;
+  border-radius: 14px;
+  background: rgba(247, 245, 241, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.44);
+  color: var(--rd-site-color-text);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.day-cinema-stage.is-hand .day-panel {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+.day-row { display: flex; align-items: center; gap: 12px; }
+.day-row + .day-row { margin-block-start: 9px; }
+.day-lab { font-size: 0.78rem; color: var(--rd-site-color-text-body); inline-size: 30px; flex: none; }
+.day-slider { position: relative; flex: 1; block-size: 34px; touch-action: none; cursor: pointer; }
+.day-track {
+  position: absolute; inset-inline: 0; inset-block-start: 16px; block-size: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, #a9b7c6 0%, #e9e2d3 18%, #f4ecdb 50%, #e9cfa4 78%, #b48a7a 90%, #3c4660 100%);
+}
+.day-knob {
+  position: absolute; inset-block-start: 7px; inline-size: 20px; block-size: 20px; margin-inline-start: -10px;
+  border-radius: 50%; background: #fff; border: 1px solid rgba(42, 39, 35, 0.28);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+.day-ticks { position: absolute; inset-inline: 0; inset-block-start: 24px; font-size: 0.6875rem; color: var(--rd-site-color-text-muted); }
+.day-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.day-now { font-family: var(--rd-site-font-serif); font-size: 0.84rem; color: var(--rd-site-color-text); min-inline-size: 80px; text-align: end; }
+.day-btns { display: flex; gap: 7px; flex-wrap: wrap; flex: 1; }
+.day-btn {
+  min-inline-size: 44px; min-block-size: 38px; padding: 0 13px;
+  border-radius: 999px; border: 1px solid rgba(42, 39, 35, 0.18);
+  background: rgba(255, 255, 255, 0.36); color: var(--rd-site-color-text); font-size: 0.8125rem; cursor: pointer;
+  white-space: nowrap; transition: background-color 0.25s, color 0.25s, border-color 0.25s;
+}
+.day-btn[aria-pressed="true"] { background: var(--rd-site-color-text); color: var(--rd-site-color-bg); border-color: var(--rd-site-color-text); }
+.day-btn--ghost { margin-inline-start: auto; color: var(--rd-site-color-text-body); }
+.day-panel-note {
+  margin-block-start: 9px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid rgba(42, 39, 35, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--rd-site-color-text-body);
+}
+.day-panel-note p { margin: 0; }
+.day-panel-cta {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 32px;
+  font-weight: 500;
+  color: var(--rd-site-color-text);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+  white-space: nowrap;
+}
+
+@media (max-width: 1120px) {
+  .day-cinema-stage.is-hand .day-cap { inset-block-end: 172px; }
+}
+@media (max-width: 767px) {
+  .day-cinema-sec { min-block-size: calc(100dvh - 64px); scroll-margin-top: 64px; }
+  .day-cinema-stage { block-size: calc(100dvh - 64px); min-block-size: 520px; }
+  .day-purpose-badge {
+    inset-block-start: 16px;
+    inset-inline-start: 18px;
+    max-inline-size: calc(100% - 36px);
+    font-size: 0.78rem;
+  }
+  .day-panel { padding: 11px 13px 9px; inset-block-end: 80px; inline-size: calc(100% - 24px); }
+  .day-cinema-stage.is-hand .day-cap { inset-block-end: 232px; }
+  .day-cap { inset-block-end: 94px; inset-inline-start: 18px; }
+  .day-hint { inset-block-end: 90px; inset-inline-end: 16px; }
+  .day-now { display: none; }
+  .day-lab { inline-size: 26px; font-size: 0.75rem; }
+  .day-row { gap: 8px; }
+  .day-btns { flex-wrap: nowrap; gap: 6px; }
+  .day-btn { min-inline-size: 40px; min-block-size: 36px; padding: 0 10px; font-size: 0.76rem; }
+  .day-panel-note { margin-block-start: 8px; padding-block-start: 7px; font-size: 0.73rem; }
+  .day-panel-cta { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .day-wing, .day-seam, .day-intro-eyebrow, .day-intro-title, .day-intro-sub { transition-duration: 0.01s !important; }
+}
+</style>
+
 </head>
 <body>
 <a href="#main-content" class="skip-link visually-hidden">본문 바로가기</a>
@@ -76,133 +492,60 @@
 </section>
 
 <!-- 2. 메인 무대 · 새 3000px 입체 방 7종 풀폭 화보 쇼케이스 -->
-<section class="ed-stage-sec" id="stage" data-mood="day" data-tab-group="ed-room">
-  <div class="wrap">
-    <div class="ed-stage-head">
-      <div class="ed-stage-head-left">
-        <p class="eyebrow">방문 상담 화면 예시 · 8가지 빛과 제품</p>
-        <h2 class="h2">같은 공간도,<br>빛과 제품에 따라 달라집니다.</h2>
+<section class="day-cinema-sec" id="stage" aria-label="하루의 시작과 끝">
+    <div class="day-cinema-stage" id="dayStage">
+      <canvas id="dayFilm" aria-label="같은 거실의 아침부터 불을 끄는 밤까지를 보여 주는 화면"></canvas>
+
+      <div class="day-curtain-layer" id="dayCurtain" title="누르면 바로 열리고 직접 조절할 수 있습니다">
+        <div class="day-wing day-wing--left"></div>
+        <div class="day-wing day-wing--right"></div>
       </div>
-      <div class="ed-stage-head-right">
-        <p class="lead">작은 원단 조각만 보고 상상하지 않으셔도 됩니다. 측정한 집의 색과 햇빛을 넣어 낮부터 밤까지, 커튼과 블라인드를 한 자리에서 비교합니다.</p>
+      <div class="day-seam" aria-hidden="true"></div>
+
+      <div class="day-intro-copy" aria-live="polite">
+        <p class="day-intro-eyebrow">리담 방문 상담 화면 예시</p>
+        <h2 class="day-intro-title">하루의 시작과 끝</h2>
+        <p class="day-intro-sub">커튼은 시간과 조명에 따라 다르게 보입니다.<br>리담은 방문 상담에서 댁의 빛에 맞춰 미리 보여 드립니다.</p>
+      </div>
+      <div class="day-load-line" aria-hidden="true"><i id="dayLoadBar"></i></div>
+
+      <div class="day-purpose-badge">
+        <span class="day-purpose-dot" aria-hidden="true"></span>
+        <span><strong>리담 방문 상담 화면 예시</strong> · 현장에서 댁의 빛과 조명에 맞춰 직접 보여 드립니다</span>
+      </div>
+
+      <div class="day-cap" aria-live="polite">
+        <div class="day-cap-time" id="dayCapTime"></div>
+        <div class="day-cap-name" id="dayCapName"></div>
+      </div>
+      <div class="day-prog" aria-hidden="true"><i id="dayProg"></i></div>
+      <button type="button" class="day-hint" id="dayHint">직접 바꿔 보기</button>
+
+      <div class="day-panel" id="dayPanel" role="group" aria-label="시간과 조명 바꾸기">
+        <div class="day-row">
+          <span class="day-lab">시간</span>
+          <div class="day-slider" id="daySlider" role="slider" tabindex="0" aria-label="시간" aria-valuemin="6" aria-valuemax="20">
+            <div class="day-track"></div>
+            <div class="day-knob" id="dayKnob"></div>
+            <div class="day-ticks" id="dayTicks"></div>
+          </div>
+          <span class="day-now" id="dayNow"></span>
+        </div>
+        <div class="day-row">
+          <span class="day-lab">조명</span>
+          <div class="day-btns">
+            <button type="button" class="day-btn" id="dayCeil" aria-pressed="false">거실등</button>
+            <button type="button" class="day-btn" id="dayCove" aria-pressed="false">커튼박스 간접등</button>
+            <button type="button" class="day-btn day-btn--ghost" id="dayReplay">처음부터 다시</button>
+          </div>
+        </div>
+        <div class="day-panel-note">
+          <p>실제 방문 상담에서는 댁의 벽·바닥 색과 조명을 반영해 이렇게 미리 보여 드립니다.</p>
+          <a class="day-panel-cta" href="https://pf.kakao.com/_xkxgxhNX/chat" target="_blank" rel="noopener">방문 상담 신청 →</a>
+        </div>
       </div>
     </div>
-
-    <div class="ed-frame-wrap">
-      <picture data-room-img="curtain-day" class="is-on">
-        <source media="(max-width: 767px)" type="image/webp" srcset="images/room3d-curtain-day-tall.webp" width="960" height="1280">
-        <source media="(max-width: 767px)" srcset="images/room3d-curtain-day-tall.jpg" width="960" height="1280">
-        <source type="image/webp" srcset="images/room3d-curtain-day-wide.webp" width="1600" height="1000">
-        <img loading="lazy" decoding="async" width="1600" height="1000" src="images/room3d-curtain-day-wide.jpg" alt="낮 햇빛이 속커튼을 지나 바닥까지 퍼지는 거실 리담 화면 예시">
-      </picture>
-      <picture data-room-img="curtain-sunset">
-        <source media="(max-width: 767px)" type="image/webp" srcset="images/room3d-curtain-sunset-tall.webp" width="960" height="1280">
-        <source media="(max-width: 767px)" srcset="images/room3d-curtain-sunset-tall.jpg" width="960" height="1280">
-        <source type="image/webp" srcset="images/room3d-curtain-sunset-wide.webp" width="1600" height="1000">
-        <img loading="lazy" fetchpriority="low" decoding="async" width="1600" height="1000" src="images/room3d-curtain-sunset-wide.jpg" alt="해 질 녘 노을빛이 비스듬히 드는 거실 리담 화면 예시">
-      </picture>
-      <picture data-room-img="curtain-night-4000k">
-        <source media="(max-width: 767px)" type="image/webp" srcset="images/room3d-curtain-night-4000k-tall.webp" width="960" height="1280">
-        <source media="(max-width: 767px)" srcset="images/room3d-curtain-night-4000k-tall.jpg" width="960" height="1280">
-        <source type="image/webp" srcset="images/room3d-curtain-night-4000k-wide.webp" width="1600" height="1000">
-        <img loading="lazy" fetchpriority="low" decoding="async" width="1600" height="1000" src="images/room3d-curtain-night-4000k-wide.jpg" alt="밤에 주백색 거실 천장등을 켰을 때 커튼이 차분하게 보이는 리담 화면 예시">
-      </picture>
-      <picture data-room-img="curtain-night">
-        <source media="(max-width: 767px)" type="image/webp" srcset="images/room3d-curtain-night-tall.webp" width="960" height="1280">
-        <source media="(max-width: 767px)" srcset="images/room3d-curtain-night-tall.jpg" width="960" height="1280">
-        <source type="image/webp" srcset="images/room3d-curtain-night-wide.webp" width="1600" height="1000">
-        <img loading="lazy" fetchpriority="low" decoding="async" width="1600" height="1000" src="images/room3d-curtain-night-wide.jpg" alt="밤 간접등 아래 따뜻한 빛이 커튼 주름을 따라 흐르는 리담 화면 예시">
-      </picture>
-      <picture data-room-img="combi-open">
-        <source media="(max-width: 767px)" type="image/webp" srcset="images/room3d-combi-open-tall.webp" width="960" height="1280">
-        <source media="(max-width: 767px)" srcset="images/room3d-combi-open-tall.jpg" width="960" height="1280">
-        <source type="image/webp" srcset="images/room3d-combi-open-wide.webp" width="1600" height="1000">
-        <img loading="lazy" fetchpriority="low" decoding="async" width="1600" height="1000" src="images/room3d-combi-open-wide.jpg" alt="콤비 블라인드를 열어 빛을 들인 거실 리담 화면 예시">
-      </picture>
-      <picture data-room-img="combi-closed">
-        <source media="(max-width: 767px)" type="image/webp" srcset="images/room3d-combi-closed-tall.webp" width="960" height="1280">
-        <source media="(max-width: 767px)" srcset="images/room3d-combi-closed-tall.jpg" width="960" height="1280">
-        <source type="image/webp" srcset="images/room3d-combi-closed-wide.webp" width="1600" height="1000">
-        <img loading="lazy" fetchpriority="low" decoding="async" width="1600" height="1000" src="images/room3d-combi-closed-wide.jpg" alt="콤비 블라인드를 닫아 빛과 시선을 가린 거실 리담 화면 예시">
-      </picture>
-      <picture data-room-img="wood">
-        <source media="(max-width: 767px)" type="image/webp" srcset="images/room3d-wood-tall.webp" width="960" height="1280">
-        <source media="(max-width: 767px)" srcset="images/room3d-wood-tall.jpg" width="960" height="1280">
-        <source type="image/webp" srcset="images/room3d-wood-wide.webp" width="1600" height="1000">
-        <img loading="lazy" fetchpriority="low" decoding="async" width="1600" height="1000" src="images/room3d-wood-wide.jpg" alt="우드 블라인드 사이로 오후 햇빛이 드는 거실 리담 화면 예시">
-      </picture>
-      <picture data-room-img="alu">
-        <source media="(max-width: 767px)" type="image/webp" srcset="images/room3d-alu-tall.webp" width="960" height="1280">
-        <source media="(max-width: 767px)" srcset="images/room3d-alu-tall.jpg" width="960" height="1280">
-        <source type="image/webp" srcset="images/room3d-alu-wide.webp" width="1600" height="1000">
-        <img loading="lazy" fetchpriority="low" decoding="async" width="1600" height="1000" src="images/room3d-alu-wide.jpg" alt="알루미늄 블라인드로 빛을 정리한 거실 리담 화면 예시">
-      </picture>
-    </div>
-
-    <div class="ed-deck">
-      <div class="ed-controls-top">
-        <div class="ed-cat-switch" role="group" aria-label="제품 종류 선택">
-          <button type="button" class="ed-cat-btn" data-room-cat="curtain" aria-pressed="true">커튼 · 하루의 빛</button>
-          <button type="button" class="ed-cat-btn" data-room-cat="blind" aria-pressed="false">블라인드 · 4가지</button>
-        </div>
-
-        <div class="ed-tabs" role="tablist" aria-label="커튼 시간대별 빛 변화" data-tablist-cat="curtain">
-          <button type="button" class="ed-tab" role="tab" id="ed-tab-curtain-day" data-tab="curtain-day" data-mood="day" aria-selected="true" tabindex="0">낮</button>
-          <button type="button" class="ed-tab" role="tab" id="ed-tab-curtain-sunset" data-tab="curtain-sunset" data-mood="dusk" aria-selected="false" tabindex="-1">해 질 녘</button>
-          <button type="button" class="ed-tab" role="tab" id="ed-tab-curtain-night-4000k" data-tab="curtain-night-4000k" data-mood="evening" aria-selected="false" tabindex="-1">밤 · 거실등</button>
-          <button type="button" class="ed-tab" role="tab" id="ed-tab-curtain-night" data-tab="curtain-night" data-mood="night" aria-selected="false" tabindex="-1">밤 · 간접등</button>
-        </div>
-
-        <div class="ed-tabs" role="tablist" aria-label="블라인드 종류별 빛 변화" data-tablist-cat="blind" hidden>
-          <button type="button" class="ed-tab" role="tab" id="ed-tab-combi-open" data-tab="combi-open" data-mood="day" aria-selected="false" tabindex="-1">콤비 열림</button>
-          <button type="button" class="ed-tab" role="tab" id="ed-tab-combi-closed" data-tab="combi-closed" data-mood="day" aria-selected="false" tabindex="-1">콤비 닫힘</button>
-          <button type="button" class="ed-tab" role="tab" id="ed-tab-wood" data-tab="wood" data-mood="day" aria-selected="false" tabindex="-1">우드</button>
-          <button type="button" class="ed-tab" role="tab" id="ed-tab-alu" data-tab="alu" data-mood="day" aria-selected="false" tabindex="-1">알루미늄</button>
-        </div>
-      </div>
-
-      <div class="ed-step-arrows">
-        <span class="ed-count" id="edCount" aria-live="polite">01 / 08</span>
-        <button type="button" class="ed-arrow" id="edPrev" aria-label="이전 장면">
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10H4M9 5l-5 5 5 5"/></svg>
-        </button>
-        <button type="button" class="ed-arrow" id="edNext" aria-label="다음 장면">
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg>
-        </button>
-      </div>
-
-      <div class="ed-caption-row">
-        <div class="ed-panels">
-          <div class="ed-panel" role="tabpanel" aria-labelledby="ed-tab-curtain-day" data-panel="curtain-day" tabindex="0">
-            <p class="ed-panel-inner">낮 햇빛이 속커튼을 지나 바닥까지 퍼질 때의 밝기와 색입니다.</p>
-          </div>
-          <div class="ed-panel" role="tabpanel" aria-labelledby="ed-tab-curtain-sunset" data-panel="curtain-sunset" hidden="until-found">
-            <p class="ed-panel-inner">해가 낮아지며 노을빛이 비스듬히 들 때, 같은 베이지 원단도 한층 따뜻하게 보입니다.</p>
-          </div>
-          <div class="ed-panel" role="tabpanel" aria-labelledby="ed-tab-curtain-night-4000k" data-panel="curtain-night-4000k" hidden="until-found">
-            <p class="ed-panel-inner">흔히 쓰는 주백색 거실등을 켰을 때입니다. 낮보다 차분해지면서도 원단 본래의 베이지 톤이 고르게 살아납니다.</p>
-          </div>
-          <div class="ed-panel" role="tabpanel" aria-labelledby="ed-tab-curtain-night" data-panel="curtain-night" hidden="until-found">
-            <p class="ed-panel-inner">커튼박스 간접등(전구색)을 켰을 때입니다. 같은 원단도 주백색 거실등일 때보다 훨씬 따뜻하고 깊게 보입니다.</p>
-          </div>
-          <div class="ed-panel" role="tabpanel" aria-labelledby="ed-tab-combi-open" data-panel="combi-open" hidden="until-found">
-            <p class="ed-panel-inner">콤비 블라인드를 열어 햇빛을 부드럽게 들이면서 바깥 시선도 적당히 걸러 줍니다.</p>
-          </div>
-          <div class="ed-panel" role="tabpanel" aria-labelledby="ed-tab-combi-closed" data-panel="combi-closed" hidden="until-found">
-            <p class="ed-panel-inner">같은 콤비 블라인드를 닫아 강한 햇빛과 저녁 시선을 차분하게 가린 모습입니다.</p>
-          </div>
-          <div class="ed-panel" role="tabpanel" aria-labelledby="ed-tab-wood" data-panel="wood" hidden="until-found">
-            <p class="ed-panel-inner">우드 블라인드는 날개 각도에 따라 바닥에 떨어지는 빛줄기와 공간의 분위기가 달라집니다.</p>
-          </div>
-          <div class="ed-panel" role="tabpanel" aria-labelledby="ed-tab-alu" data-panel="alu" hidden="until-found">
-            <p class="ed-panel-inner">알루미늄 블라인드는 얇고 단정하게 빛을 조절해 서재와 거실 모두에 깔끔하게 어울립니다.</p>
-          </div>
-        </div>
-        <p class="ed-disclosure">방문 상담 때 보여 드리는 리담 화면을 고화질로 뽑은 예시입니다.<br>실제 색과 촉감은 원단 샘플로 함께 확인합니다.</p>
-      </div>
-    </div>
-  </div>
-</section>
+  </section>
 
 <!-- 3. 세 가지 근거 스프레드 (착시 · 색 측정 · 제안서) -->
 <section class="ed-spreads" id="how">
@@ -492,5 +835,346 @@
   </div>
 </div>
 <script defer src="site.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const stage = $('dayStage');
+  const cv = $('dayFilm');
+  if (!stage || !cv) return;
+  const cx = cv.getContext('2d');
+  const isTall = () => stage.clientWidth / Math.max(1, stage.clientHeight) < 0.95;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let ASP = isTall() ? 'tall' : 'wide';
+  let F = [], IM = [], DAY = [], N = {};
+  let loaded = false, loadingPromise = null, started = false;
+  let auto = false, t0 = 0, raf = 0, timers = [];
+  let lastName = '', nightMode = false, dayPos = 0;
+  let lights = { ceil: false, cove: false };
+  const S = { a: 0, b: 0, f: 0, zoom: 1 };
+
+  function chapter(fr) {
+    if (!fr) return '';
+    if (fr.kind === 'ceil') return '밤 · 거실등';
+    if (fr.kind === 'both') return '밤 · 거실등과 간접등';
+    if (fr.kind === 'cove') return '밤 · 커튼박스 간접등';
+    if (fr.kind === 'off') return '불을 끄면';
+    const h = fr.hr;
+    if (h < 9.5) return '아침 햇살';
+    if (h < 13.5) return '한낮';
+    if (h < 17.5) return '오후';
+    if (h < 19.15) return '해 질 녘';
+    return '어스름';
+  }
+  function clock(h) {
+    const m = Math.round(h * 60), hh = Math.floor(m / 60) % 24, mm = m % 60;
+    const ap = hh < 12 ? '오전' : '오후', h12 = hh % 12 === 0 ? 12 : hh % 12;
+    return `${ap} ${h12}:${String(mm).padStart(2, '0')}`;
+  }
+
+  function fit() {
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(stage.clientWidth * d);
+    cv.height = Math.round(stage.clientHeight * d);
+    draw();
+  }
+  const ok = (im) => im && im.complete && im.naturalWidth > 0;
+  function pick(i) {
+    if (ok(IM[i])) return IM[i];
+    const k = DAY.indexOf(i);
+    if (k < 0) return null;
+    for (let d = 1; d < DAY.length; d++) {
+      for (const j of [k - d, k + d]) {
+        if (j >= 0 && j < DAY.length && ok(IM[DAY[j]])) return IM[DAY[j]];
+      }
+    }
+    return null;
+  }
+  function blit(im, alpha) {
+    if (!ok(im)) return false;
+    const W = cv.width, H = cv.height;
+    const sw = W / im.naturalWidth, sh = H / im.naturalHeight;
+    const s = Math.max(sw, Math.min(sh, sw * 1.24)) * S.zoom;
+    const w = im.naturalWidth * s, h = im.naturalHeight * s;
+    cx.globalAlpha = alpha;
+    cx.drawImage(im, (W - w) / 2, (H - h) * (h < H ? 0.36 : 0.56), w, h);
+    return true;
+  }
+  function draw() {
+    cx.globalAlpha = 1;
+    cx.fillStyle = '#0f0e0d';
+    cx.fillRect(0, 0, cv.width, cv.height);
+    const A = pick(S.a), B = pick(S.b);
+    if (!blit(A, 1)) blit(B, 1);
+    if (S.f > 0.001 && S.b !== S.a) blit(B, S.f);
+    cx.globalAlpha = 1;
+  }
+
+  function caption(fr) {
+    if (!fr) return;
+    $('dayCapTime').textContent = fr.kind === 'day' ? clock(fr.hr) : (fr.kind === 'off' ? '잠들기 전' : '밤');
+    const n = chapter(fr);
+    if (n !== lastName) {
+      const el = $('dayCapName');
+      lastName = n;
+      el.classList.add('is-swap');
+      setTimeout(() => { el.textContent = n; el.classList.remove('is-swap'); }, el.textContent ? 300 : 0);
+    }
+  }
+  function show(a, b, f) {
+    S.a = a; S.b = b; S.f = f;
+    draw();
+    caption(F[f > 0.5 ? b : a]);
+  }
+
+  // 압축된 영화 리듬 (~22초: 커튼 뒤에 놓인 첫 장면 DAY[0] 6:00에서 뚝 끊김 없이 이어서 흐름)
+  let plan = [], total = 0;
+  function makePlan() {
+    const near = (h) => DAY.reduce((p, i) => Math.abs(F[i].hr - h) < Math.abs(F[p].hr - h) ? i : p, DAY[0]);
+    const seq = [
+      ['hold', 0.6],
+      ['d', 10.5, 3.0], ['d', 14.0, 2.4], ['d', 17.5, 2.8], ['d', 18.8, 2.2], ['d', 20.0, 2.0], ['hold', 0.5],
+      ['n', 'ceil', 1.4], ['hold', 1.7],
+      ['n', 'both', 1.1], ['hold', 1.2],
+      ['n', 'cove', 1.2], ['hold', 1.8],
+      ['n', 'off', 1.8], ['hold', 2.0]
+    ];
+    plan = []; total = 0;
+    let cur = DAY[0];
+    for (const s of seq) {
+      if (s[0] === 'hold') { plan.push({ kind: 'hold', at: cur, dur: s[1] }); total += s[1]; continue; }
+      const to = s[0] === 'd' ? near(s[1]) : N[s[1]];
+      if (to == null) continue;
+      plan.push({ kind: s[0] === 'd' ? 'run' : 'fade', from: cur, to, dur: s[2] });
+      total += s[2]; cur = to;
+    }
+  }
+
+  const ease = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const smooth = (k) => { const e = 0.12; return k < e ? (k * k) / (2 * e * (1 - e)) : k > 1 - e ? 1 - ((1 - k) * (1 - k)) / (2 * e * (1 - e)) : (k - e / 2) / (1 - e); };
+
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+  function playFilm() {
+    if (!F.length) return;
+    auto = true;
+    stage.classList.remove('is-hand');
+    t0 = performance.now();
+    lastName = '';
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(tick);
+  }
+  function tick(now) {
+    if (!auto) return;
+    let t = (now - t0) / 1000;
+    const T = t;
+    S.zoom = 1.04 - 0.04 * Math.min(1, T / total);
+    $('dayProg').style.inlineSize = Math.min(100, (T / total) * 100).toFixed(1) + '%';
+    for (const p of plan) {
+      if (t > p.dur) { t -= p.dur; continue; }
+      const k = p.dur ? t / p.dur : 1;
+      if (p.kind === 'hold') show(p.at, p.at, 0);
+      else if (p.kind === 'fade') show(p.from, p.to, ease(k));
+      else {
+        const ia = DAY.indexOf(p.from), ib = DAY.indexOf(p.to);
+        const u = ia + (ib - ia) * smooth(k);
+        const i0 = Math.floor(u), i1 = Math.min(DAY.length - 1, i0 + 1);
+        show(DAY[i0], DAY[i1], u - i0);
+      }
+      raf = requestAnimationFrame(tick);
+      return;
+    }
+    handOver();
+  }
+
+  function nightId() { return lights.ceil && lights.cove ? 'both' : lights.ceil ? 'ceil' : lights.cove ? 'cove' : 'off'; }
+  function syncUI() {
+    $('dayCeil').setAttribute('aria-pressed', String(lights.ceil));
+    $('dayCove').setAttribute('aria-pressed', String(lights.cove));
+    const x = nightMode ? 1 : dayPos / Math.max(1, DAY.length - 1);
+    $('dayKnob').style.insetInlineStart = (x * 100) + '%';
+    $('dayNow').textContent = nightMode ? '밤' : clock(F[DAY[0]].hr + (F[DAY[DAY.length - 1]].hr - F[DAY[0]].hr) * x);
+    $('daySlider').setAttribute('aria-valuenow', nightMode ? '20' : F[DAY[Math.round(dayPos)]].hr.toFixed(1));
+  }
+  function handOver() {
+    clearTimers();
+    auto = false;
+    cancelAnimationFrame(raf);
+    S.zoom = 1;
+    stage.classList.add('is-text-gone', 'is-opened', 'is-hand');
+    stage.classList.remove('is-opening', 'is-seam');
+    if (!F.length) return;
+    const cur = F[S.f > 0.5 ? S.b : S.a];
+    nightMode = cur.kind !== 'day';
+    if (cur.kind === 'day') {
+      dayPos = Math.max(0, DAY.indexOf(S.f > 0.5 ? S.b : S.a));
+      lights = { ceil: false, cove: false };
+    } else {
+      dayPos = DAY.length - 1;
+      lights = { ceil: cur.kind === 'ceil' || cur.kind === 'both', cove: cur.kind === 'cove' || cur.kind === 'both' };
+    }
+    syncUI();
+    draw();
+  }
+  function fadeTo(idx, dur) {
+    const from = S.f > 0.5 ? S.b : S.a, st = performance.now();
+    cancelAnimationFrame(raf);
+    const step = (n) => {
+      const k = Math.min(1, (n - st) / (dur * 1000));
+      show(from, idx, ease(k));
+      if (k < 1) raf = requestAnimationFrame(step);
+      else show(idx, idx, 0);
+    };
+    raf = requestAnimationFrame(step);
+  }
+  function setDay(pos) {
+    nightMode = false;
+    lights = { ceil: false, cove: false };
+    dayPos = Math.max(0, Math.min(DAY.length - 1, pos));
+    const i0 = Math.floor(dayPos), i1 = Math.min(DAY.length - 1, i0 + 1);
+    cancelAnimationFrame(raf);
+    show(DAY[i0], DAY[i1], dayPos - i0);
+    syncUI();
+  }
+  function toggleLight(k) {
+    lights[k] = !lights[k];
+    nightMode = true;
+    dayPos = DAY.length - 1;
+    syncUI();
+    fadeTo(N[nightId()], lights[k] ? 0.8 : 1.2);
+  }
+
+  function buildTicks() {
+    const t = $('dayTicks');
+    t.innerHTML = '';
+    const h0 = F[DAY[0]].hr, h1 = F[DAY[DAY.length - 1]].hr;
+    [[6, '6시'], [12, '12시'], [18, '18시'], [20, '20시']].forEach(([h, s]) => {
+      const sp = document.createElement('span');
+      sp.style.insetInlineStart = ((h - h0) / (h1 - h0) * 100) + '%';
+      sp.textContent = s;
+      t.appendChild(sp);
+    });
+  }
+
+  async function loadFrames() {
+    if (loadingPromise) return loadingPromise;
+    loadingPromise = (async () => {
+      const base = 'media/dayfilm/frames_' + ASP + '/';
+      F = await fetch(base + 'frames.json', { cache: 'no-cache' }).then((r) => r.json());
+      DAY = F.map((f, i) => f.kind === 'day' ? i : -1).filter((i) => i >= 0).sort((a, b) => F[a].hr - F[b].hr);
+      N = {}; F.forEach((f, i) => { if (f.kind !== 'day') N[f.kind] = i; });
+      const first = F.map((f, i) => i).filter((i) => F[i].kind !== 'day' || Math.round(F[i].hr * 60) % 30 === 0);
+      const rest = F.map((f, i) => i).filter((i) => !first.includes(i));
+      IM = F.map(() => null);
+      let got = 0;
+      const one = (i) => new Promise((res) => {
+        const im = new Image();
+        im.decoding = 'async';
+        im.onload = im.onerror = () => {
+          got++;
+          const pct = Math.min(100, (got / first.length) * 100);
+          $('dayLoadBar').style.inlineSize = pct + '%';
+          res();
+        };
+        im.src = base + F[i].id + '.webp';
+        IM[i] = im;
+      });
+      await Promise.all(first.map(one));
+      buildTicks();
+      makePlan();
+      S.zoom = 1.04;
+      show(DAY[0], DAY[0], 0);
+      loaded = true;
+      rest.forEach((i) => one(i));
+    })();
+    return loadingPromise;
+  }
+
+  async function runCourteousEntrance() {
+    clearTimers();
+    auto = false;
+    cancelAnimationFrame(raf);
+    stage.classList.remove('is-text-gone', 'is-seam', 'is-opening', 'is-opened', 'is-hand');
+    stage.classList.add('is-titled');
+
+    const minRead = new Promise((r) => timers.push(setTimeout(r, reducedMotion ? 100 : 3000)));
+    await Promise.all([loadFrames(), minRead]);
+
+    if (reducedMotion) { handOver(); return; }
+
+    // 커튼 뒤 시작 장면과 줌 배율을 재생 첫 프레임(DAY[0], 1.04)과 완전히 일치시킴
+    S.zoom = 1.04;
+    lastName = '';
+    show(DAY[0], DAY[0], 0);
+
+    // 1. 명조 안내 글이 스르르 사라지고 중앙에 가느다란 빛의 틈이 맺힘
+    stage.classList.add('is-text-gone', 'is-seam');
+    timers.push(setTimeout(() => {
+      // 2. 커튼처럼 중앙에서 양옆으로 고요하게 열림 (1.85초)
+      stage.classList.remove('is-seam');
+      stage.classList.add('is-opening');
+      timers.push(setTimeout(() => {
+        stage.classList.remove('is-opening');
+        stage.classList.add('is-opened');
+        playFilm();
+      }, 1650));
+    }, 650));
+  }
+
+  // 조작 연결
+  const sl = $('daySlider');
+  function slideAt(e) {
+    const r = sl.getBoundingClientRect();
+    setDay(((e.clientX - r.left) / r.width) * (DAY.length - 1));
+  }
+  sl.addEventListener('pointerdown', (e) => { sl.setPointerCapture(e.pointerId); slideAt(e); });
+  sl.addEventListener('pointermove', (e) => { if (sl.hasPointerCapture(e.pointerId)) slideAt(e); });
+  sl.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') setDay((nightMode ? DAY.length - 1 : dayPos) + 1);
+    if (e.key === 'ArrowLeft') setDay((nightMode ? DAY.length - 1 : dayPos) - 1);
+  });
+  $('dayCeil').onclick = () => toggleLight('ceil');
+  $('dayCove').onclick = () => toggleLight('cove');
+  $('dayHint').onclick = (e) => { e.stopPropagation(); handOver(); };
+  $('dayCurtain').onclick = () => { if (loaded) handOver(); };
+  cv.addEventListener('click', () => { if (auto) handOver(); });
+  $('dayReplay').onclick = (e) => {
+    e.stopPropagation();
+    nightMode = false;
+    runCourteousEntrance();
+  };
+
+  fit();
+  window.addEventListener('resize', () => {
+    const nextAsp = isTall() ? 'tall' : 'wide';
+    if (nextAsp !== ASP && loaded) {
+      ASP = nextAsp; loaded = false; loadingPromise = null;
+      loadFrames().then(() => { if (!auto) syncUI(); });
+    }
+    fit();
+  });
+
+  // 히어로 근처에서 미리 조용히 불러오기 시작 + 화면에 40% 들어오면 정중하게 중앙 열림 시작
+  if ('IntersectionObserver' in window) {
+    const preObs = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) { loadFrames(); preObs.disconnect(); }
+    }, { rootMargin: '400px 0px' });
+    preObs.observe(stage);
+
+    const startObs = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting && !started) {
+        started = true;
+        runCourteousEntrance();
+        startObs.disconnect();
+      }
+    }, { threshold: 0.42 });
+    startObs.observe(stage);
+  } else {
+    started = true;
+    runCourteousEntrance();
+  }
+})();
+</script>
 </body>
 </html>
